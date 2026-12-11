@@ -6,11 +6,13 @@ export default function Dashboard() {
   const navigate = useNavigate(); 
   
   const [documentNumber, setDocumentNumber] = useState('');
-  // NOVO: Estado para guardar o tipo de certidão (inicia com o ID 1)
-  const [serviceId, setServiceId] = useState('1'); 
+  
+  // 1. Estados para gerenciar os serviços dinâmicos
+  const [serviceId, setServiceId] = useState(''); 
+  const [availableServices, setAvailableServices] = useState([]); // Guarda a lista vinda do banco
+  
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState(null);
-  
   const [emissions, setEmissions] = useState([]);
 
   const handleLogout = () => {
@@ -27,8 +29,23 @@ export default function Dashboard() {
     }
   };
 
+  // 2. Nova função para buscar os serviços no Back-end
+  const fetchServices = async () => {
+    try {
+      const response = await api.get('/api/services');
+      setAvailableServices(response.data);
+      // Se houver serviços cadastrados, já seleciona o primeiro por padrão
+      if (response.data.length > 0) {
+        setServiceId(response.data[0].slug);
+      }
+    } catch (err) {
+      console.error("Erro ao carregar serviços:", err);
+    }
+  };
+
   useEffect(() => {
     fetchEmissions();
+    fetchServices(); // Chama a busca de serviços assim que a tela abre
   }, []);
 
   const handleEmitir = async (e) => {
@@ -39,8 +56,8 @@ export default function Dashboard() {
     try {
       await api.post('/api/emissions/emitir', {
         user_id: 1,       
-        // NOVO: Enviamos o ID da certidão que o utilizador escolheu no menu
-        service_id: parseInt(serviceId),    
+        // CORREÇÃO: Removemos o parseInt, pois o serviceId agora é um slug (texto)
+        service_id: serviceId,    
         parametros: {
           cnpj: documentNumber 
         }
@@ -114,7 +131,7 @@ export default function Dashboard() {
           
           <form onSubmit={handleEmitir} className="flex flex-col md:flex-row gap-4 items-end">
             
-            {/* NOVO: Menu Dropdown de Seleção */}
+            {/* 3. Menu Dropdown Dinâmico */}
             <div className="w-full md:w-1/3">
               <label className="block text-sm font-medium text-gray-700 mb-1">
                 Tipo de Certidão
@@ -123,10 +140,19 @@ export default function Dashboard() {
                 value={serviceId}
                 onChange={(e) => setServiceId(e.target.value)}
                 className="block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 bg-white transition-colors"
+                disabled={availableServices.length === 0}
               >
-                <option value="receita-federal/pgfn">Receita Federal (CND)</option>
-                <option value="2">FGTS (Regularidade)</option>
-                <option value="3">Trabalhista (CNDT)</option>
+                {/* Se a lista estiver vazia, mostra mensagem de carregamento */}
+                {availableServices.length === 0 ? (
+                  <option value="">A carregar serviços...</option>
+                ) : (
+                  /* Renderiza dinamicamente as opções vindas do banco de dados */
+                  availableServices.map((service) => (
+                    <option key={service.slug} value={service.slug}>
+                      {service.name} - R$ {service.unit_price.toFixed(2)}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
@@ -146,7 +172,7 @@ export default function Dashboard() {
             
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || availableServices.length === 0}
               className="w-full md:w-auto py-3 px-6 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-70 transition-colors"
             >
               {isLoading ? 'A processar...' : 'Emitir Certidão'}
@@ -160,7 +186,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Tabela de Histórico */}
+        {/* Tabela de Histórico (Mantida igual) */}
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <h2 className="text-xl font-semibold text-gray-800 mb-4">Histórico de Emissões</h2>
           
