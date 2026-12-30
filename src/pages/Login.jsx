@@ -1,93 +1,153 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom'; // <-- Adicione esta linha
+import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import logoSvg from '../assets/ddmanager-logo.svg';
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const navigate = useNavigate(); // <-- Chame o motorista aqui
+  const navigate = useNavigate();
+
+  const validateForm = () => {
+    const errors = {};
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail) {
+      errors.email = 'Informe o seu email.';
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      errors.email = 'Informe um email válido.';
+    }
+
+    if (!password) {
+      errors.password = 'Informe a sua senha.';
+    }
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
+
+    if (!validateForm()) {
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      // O FastAPI espera os dados no formato de formulário (x-www-form-urlencoded)
       const formData = new URLSearchParams();
-      formData.append('username', email); // O OAuth2 padrão chama o utilizador de 'username'
+      formData.append('username', email.trim().toLowerCase());
       formData.append('password', password);
 
-      // Faz a chamada à nossa rota de login no Back-end
       const response = await api.post('/api/auth/login', formData);
-      
-      // Extrai o token da pulseira VIP e guarda no cofre do navegador (localStorage)
       const token = response.data.access_token;
       localStorage.setItem('@ddmanager:token', token);
-      
+
       navigate('/dashboard');
-      
     } catch (err) {
       console.error(err);
-      setError('Credenciais inválidas ou erro no servidor.');
+      setError('Email ou senha incorretos');
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-gray-100">
-        
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-extrabold text-gray-900">DDManager</h2>
-          <p className="text-gray-500 mt-2">Acesse a sua conta para emitir certidões</p>
+    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+      <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-slate-200 border-t-4 border-t-[#F5A623]">
+        <div className="flex flex-col items-center text-center mb-8">
+          <img
+            src={logoSvg}
+            alt="DDManager"
+            className="w-full max-w-[280px] h-auto object-contain"
+          />
+          <p className="text-slate-600 mt-3 text-sm">
+            Acesse a sua conta para emitir certidões
+          </p>
         </div>
 
-        <form onSubmit={handleLogin} className="space-y-6">
-          {/* Se houver um erro, mostramos esta caixa vermelha */}
+        <form onSubmit={handleLogin} noValidate className="space-y-5">
           {error && (
-            <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm text-center">
+            <div
+              role="alert"
+              aria-live="polite"
+              className="bg-red-50 border border-red-200 text-red-700 px-3 py-2.5 rounded-lg text-sm text-center"
+            >
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label htmlFor="email" className="block text-sm font-medium text-[#23237A]">
+              Email
+            </label>
             <input
+              id="email"
               type="email"
+              autoComplete="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors"
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) {
+                  setFieldErrors((prev) => ({ ...prev, email: '' }));
+                }
+              }}
+              className="mt-1 block w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:border-[#23237A] transition-colors"
               placeholder="seu@email.com"
-              required
             />
+            {fieldErrors.email && (
+              <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>
+            )}
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700">Palavra-passe</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="mt-1 block w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500 transition-colors"
-              placeholder="••••••••"
-              required
-            />
+            <label htmlFor="password" className="block text-sm font-medium text-[#23237A]">
+              Senha
+            </label>
+            <div className="relative mt-1">
+              <input
+                id="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  }
+                }}
+                className="block w-full px-4 py-3 pr-20 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:border-[#23237A] transition-colors"
+                placeholder="••••••••"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-[#23237A] hover:text-[#2B2A8F]"
+              >
+                {showPassword ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>
+            )}
           </div>
 
           <button
             type="submit"
             disabled={isLoading}
-            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors disabled:opacity-70"
+            className="w-full flex justify-center py-3 px-4 rounded-lg shadow-sm text-sm font-semibold text-white bg-[#23237A] hover:bg-[#2B2A8F] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#23237A] transition-colors disabled:opacity-70"
           >
-            {isLoading ? 'A conectar...' : 'Entrar no Sistema'}
+            {isLoading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
-
       </div>
     </div>
   );
