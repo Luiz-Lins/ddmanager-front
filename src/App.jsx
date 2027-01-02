@@ -6,7 +6,7 @@ import Dashboard from './pages/Dashboard';
 function LoadingFallback() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 text-[#23237A] text-sm font-medium">
-      Carregando DDManager...
+      Carregando CND App...
     </div>
   );
 }

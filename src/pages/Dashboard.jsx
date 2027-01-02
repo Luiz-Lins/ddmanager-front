@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import logoSvg from '../assets/ddmanager-logo.svg';
+import iconeSvg from '../assets/ddmanager-icone.svg';
 
 const formatBRL = (value) =>
   Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -136,13 +136,14 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="flex items-center gap-3">
               <img
-                src={logoSvg}
-                alt="CND App"
-                className="h-8 w-auto max-w-[180px] shrink-0 object-contain"
+                src={iconeSvg}
+                alt=""
+                aria-hidden="true"
+                className="h-8 w-8 shrink-0 object-contain"
               />
-              <span className="text-lg font-bold tracking-tight text-[#23237A]">
+              <h1 className="text-xl font-bold tracking-tight text-[#23237A]">
                 CND App
-              </span>
+              </h1>
             </div>
             <p className="mt-2 text-sm text-slate-600">
               Consulta e emissão de certidões de regularidade.

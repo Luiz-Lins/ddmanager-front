@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import logoSvg from '../assets/ddmanager-logo.svg';
+import iconeSvg from '../assets/ddmanager-icone.svg';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -63,11 +63,17 @@ export default function Login() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
       <div className="max-w-md w-full bg-white p-8 rounded-xl shadow-lg border border-slate-200 border-t-4 border-t-[#F5A623]">
         <div className="flex flex-col items-center text-center mb-8">
-          <img
-            src={logoSvg}
-            alt="DDManager"
-            className="w-full max-w-[280px] h-auto object-contain"
-          />
+          <div className="flex items-center justify-center gap-3">
+            <img
+              src={iconeSvg}
+              alt=""
+              aria-hidden="true"
+              className="h-10 w-10 shrink-0 object-contain"
+            />
+            <h1 className="text-3xl font-extrabold tracking-tight text-[#23237A]">
+              CND App
+            </h1>
+          </div>
           <p className="text-slate-600 mt-3 text-sm">
             Acesse a sua conta para emitir certidões
           </p>
