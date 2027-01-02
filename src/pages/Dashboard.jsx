@@ -1,9 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
+import logoSvg from '../assets/ddmanager-logo.svg';
 
 const formatBRL = (value) =>
   Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+const formatDocumentDisplay = (value) => {
+  const digits = String(value || '').replace(/\D/g, '').slice(0, 14);
+  if (digits.length <= 11) {
+    return digits
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+  return digits
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+};
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -48,7 +64,7 @@ export default function Dashboard() {
       }
     } catch (err) {
       console.error('Erro ao carregar serviços:', err);
-      setServicesError('Erro ao carregar serviços. Tente recarregar a página.');
+      setServicesError('Não foi possível carregar os serviços agora. Tente recarregar a página.');
       setAvailableServices([]);
       setServiceId('');
     } finally {
@@ -76,16 +92,15 @@ export default function Dashboard() {
 
       setFeedback({
         type: 'success',
-        message: '🚀 Certidão solicitada com sucesso! O robô já está trabalhando.',
+        message: 'Certidão solicitada. O acompanhamento aparecerá no histórico.',
       });
       setDocumentNumber('');
       fetchEmissions();
     } catch (err) {
       console.error(err);
-      const mensagemErro = err.response?.data?.detail || 'Erro ao solicitar certidão.';
       setFeedback({
         type: 'error',
-        message: `❌ ${mensagemErro}`,
+        message: 'Não foi possível solicitar a certidão no momento. Tente novamente.',
       });
     } finally {
       setIsLoading(false);
@@ -105,153 +120,194 @@ export default function Dashboard() {
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Erro ao baixar PDF:', err);
-      alert('❌ O PDF ainda não está disponível ou ocorreu um erro.');
+      alert('O PDF ainda não está disponível ou ocorreu um erro ao baixar.');
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 p-8">
-      <div className="max-w-5xl mx-auto space-y-8">
+    <div className="min-h-screen overflow-x-hidden bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-5xl space-y-6">
 
         {/* Cabeçalho */}
-        <div className="flex justify-between items-center bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <div>
-            <h1 className="text-2xl font-bold text-[#23237A]">Painel de Controle</h1>
-            <p className="text-slate-600 mt-1">Bem-vindo ao DDManager. O seu ambiente de emissões.</p>
+        <header className="flex flex-col gap-4 rounded-xl border border-slate-200 border-t-4 border-t-[#F5A623] bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <img
+                src={logoSvg}
+                alt="CND App"
+                className="h-8 w-auto max-w-[180px] shrink-0 object-contain"
+              />
+              <span className="text-lg font-bold tracking-tight text-[#23237A]">
+                CND App
+              </span>
+            </div>
+            <p className="mt-2 text-sm text-slate-600">
+              Consulta e emissão de certidões de regularidade.
+            </p>
           </div>
 
           <button
+            type="button"
             onClick={handleLogout}
-            className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors border border-red-100"
+            className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition-colors hover:border-[#B0AFEB] hover:bg-slate-50 hover:text-[#23237A] focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:ring-offset-2 sm:self-center"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z" clipRule="evenodd" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              className="h-4 w-4"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
+                clipRule="evenodd"
+              />
             </svg>
             Sair
           </button>
-        </div>
+        </header>
 
         {/* Formulário de Nova Emissão */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h2 className="text-xl font-semibold text-[#23237A] mb-4">Nova Solicitação</h2>
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-[#23237A]">Nova solicitação</h2>
 
-          <form onSubmit={handleEmitir} className="flex flex-col md:flex-row gap-4 items-end">
-
-            {/* Dropdown Dinâmico */}
-            <div className="w-full md:w-1/3">
-              <label htmlFor="tipo-certidao" className="block text-sm font-medium text-slate-700 mb-1">
-                Tipo de Certidão
+          <form onSubmit={handleEmitir} className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12 md:items-end">
+            <div className="md:col-span-5">
+              <label htmlFor="tipo-certidao" className="block text-sm font-medium text-slate-700">
+                Tipo de certidão
               </label>
               <select
                 id="tipo-certidao"
                 value={serviceId}
                 onChange={(e) => setServiceId(e.target.value)}
-                className="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:border-[#23237A] bg-white transition-colors"
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 transition-colors focus:border-[#23237A] focus:outline-none focus:ring-2 focus:ring-[#6C6BD6]"
                 disabled={isLoadingServices || availableServices.length === 0}
               >
                 {isLoadingServices ? (
                   <option value="">Carregando serviços...</option>
                 ) : servicesError ? (
-                  <option value="">Indisponível no momento</option>
+                  <option value="">Serviços indisponíveis</option>
                 ) : availableServices.length === 0 ? (
                   <option value="">Nenhum serviço disponível</option>
                 ) : (
                   availableServices.map((service) => (
                     <option key={service.id} value={String(service.id)}>
-                      {service.name} - {formatBRL(service.unit_price)}
+                      {service.name} — {formatBRL(service.unit_price)}
                     </option>
                   ))
                 )}
               </select>
               {servicesError && (
-                <p className="mt-1 text-xs text-red-600">{servicesError}</p>
+                <p role="alert" className="mt-1 text-xs text-red-700">
+                  {servicesError}
+                </p>
               )}
             </div>
 
-            <div className="flex-1 w-full">
-              <label htmlFor="documento" className="block text-sm font-medium text-slate-700 mb-1">
+            <div className="md:col-span-4">
+              <label htmlFor="documento" className="block text-sm font-medium text-slate-700">
                 CNPJ / CPF
               </label>
               <input
                 id="documento"
                 type="text"
-                value={documentNumber}
-                onChange={(e) => setDocumentNumber(e.target.value)}
-                placeholder="Digite apenas números..."
+                inputMode="numeric"
+                value={formatDocumentDisplay(documentNumber)}
+                onChange={(e) => setDocumentNumber(e.target.value.replace(/\D/g, '').slice(0, 14))}
+                placeholder="00.000.000/0000-00"
                 required
-                className="block w-full px-4 py-3 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:border-[#23237A] transition-colors"
+                className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 transition-colors focus:border-[#23237A] focus:outline-none focus:ring-2 focus:ring-[#6C6BD6]"
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={isLoading || isLoadingServices || availableServices.length === 0 || !serviceId}
-              className="w-full md:w-auto py-3 px-6 rounded-lg shadow-sm text-sm font-semibold text-white bg-[#23237A] hover:bg-[#2B2A8F] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#23237A] disabled:opacity-70 transition-colors"
-            >
-              {isLoading ? 'Processando...' : 'Emitir Certidão'}
-            </button>
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                disabled={isLoading || isLoadingServices || availableServices.length === 0 || !serviceId}
+                className="w-full rounded-lg bg-[#23237A] px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#2B2A8F] focus:outline-none focus:ring-2 focus:ring-[#23237A] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isLoading ? 'Emitindo...' : 'Emitir'}
+              </button>
+            </div>
           </form>
 
           {feedback && (
-            <div className={`mt-4 p-4 rounded-lg text-sm ${feedback.type === 'success' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200'}`}>
+            <div
+              role="status"
+              aria-live="polite"
+              className={`mt-4 rounded-lg border px-4 py-3 text-sm ${
+                feedback.type === 'success'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                  : 'border-red-200 bg-red-50 text-red-800'
+              }`}
+            >
               {feedback.message}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Tabela de Histórico */}
-        <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-          <h2 className="text-xl font-semibold text-[#23237A] mb-4">Histórico de Emissões</h2>
+        {/* Histórico de Emissões */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-[#23237A]">Histórico de emissões</h2>
 
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200">
+          <div className="mt-4 overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">ID</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Documento</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-slate-500 uppercase tracking-wider">Ações</th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Documento
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    Status
+                  </th>
+                  <th scope="col" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                    PDF
+                  </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 bg-white">
                 {emissions.length === 0 ? (
                   <tr>
-                    <td colSpan="4" className="px-6 py-4 text-center text-sm text-slate-500">
-                      Nenhuma emissão encontrada.
+                    <td colSpan="3" className="px-4 py-8 text-center text-sm text-slate-600">
+                      Nenhuma emissão registrada até o momento. Use o formulário acima para solicitar a primeira.
                     </td>
                   </tr>
                 ) : (
                   emissions.map((emissao) => (
-                    <tr key={emissao.id} className="hover:bg-slate-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-900">#{emissao.id}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-900">{emissao.document_number}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
+                    <tr key={emissao.id} className="hover:bg-slate-50/80">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-medium text-slate-900">
+                        {formatDocumentDisplay(emissao.document_number) || emissao.document_number}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         <span
-                          className={`px-2 py-1 rounded-full text-xs font-medium ${
+                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
                             emissao.status === 'sucesso'
-                              ? 'bg-green-100 text-green-800'
+                              ? 'bg-emerald-100 text-emerald-800'
                               : emissao.status === 'processando'
-                                ? 'bg-yellow-100 text-yellow-800'
+                                ? 'bg-amber-100 text-amber-900'
                                 : 'bg-red-100 text-red-800'
                           }`}
                         >
                           {emissao.status}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                      <td className="whitespace-nowrap px-4 py-3.5">
                         {emissao.status === 'sucesso' ? (
                           <button
+                            type="button"
                             onClick={() => handleDownload(emissao.id, emissao.document_number)}
-                            className="text-[#23237A] hover:text-[#2B2A8F] font-medium underline transition-colors"
+                            className="rounded font-medium text-[#23237A] underline decoration-[#6C6BD6] underline-offset-4 transition-colors hover:text-[#2B2A8F] focus:outline-none focus:ring-2 focus:ring-[#6C6BD6]"
                           >
                             Baixar PDF
                           </button>
-                        ) : emissao.status.startsWith('erro') ? (
-                          <span className="text-red-500 font-medium">Falha na Emissão</span>
+                        ) : emissao.status?.startsWith('erro') ? (
+                          <span className="text-xs font-medium text-red-700">Indisponível</span>
                         ) : (
-                          <span className="text-slate-400">Processando...</span>
+                          <span className="text-xs text-slate-500">Em processamento</span>
                         )}
                       </td>
                     </tr>
@@ -260,7 +316,7 @@ export default function Dashboard() {
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
       </div>
     </div>
